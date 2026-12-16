@@ -142,6 +142,26 @@ public:
         return false;
     }
 
+    template <typename Func>
+    void forEach(Func visit) const {
+    const Node* current = head;
+
+    while(current != nullptr) {
+        visit(current->data);
+        current = current->next;
+    }
+    }
+
+    template <typename Func>
+    void forEachReverse(Func visit) const {
+    const Node* current = tail;
+
+    while(current != nullptr) {
+        visit(current->data);
+        current = current->prev;
+    }
+    }
+
     int size()const{
         return currentSize;
     }
