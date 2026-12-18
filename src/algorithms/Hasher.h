@@ -3,8 +3,10 @@
 
 #include <string>
 
+class Hasher {
+private:
+    static std::string sha1(const std::string& input);
 
-class Hasher{
 public:
     static std::string hashBlob(const std::string& content);
     static std::string hashCommit(const std::string& content);

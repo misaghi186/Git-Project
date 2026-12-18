@@ -30,6 +30,26 @@ public:
     MyLinkedList(const MyLinkedList&) = delete;
     MyLinkedList& operator=(const MyLinkedList&) = delete;
 
+    MyLinkedList(MyLinkedList&& other) noexcept
+    : head(other.head), tail(other.tail), currentSize(other.currentSize) {
+    other.head = nullptr;
+    other.tail = nullptr;
+    other.currentSize = 0;
+}
+
+MyLinkedList& operator=(MyLinkedList&& other) noexcept {
+    if (this != &other) {
+        clear();  
+        head = other.head;
+        tail = other.tail;
+        currentSize = other.currentSize;
+        other.head = nullptr;
+        other.tail = nullptr;
+        other.currentSize = 0;
+    }
+    return *this;
+}
+
     void addLast(const T& value){
         Node* node = new Node(value);
         if(head == nullptr){

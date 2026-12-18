@@ -187,6 +187,16 @@ public:
         return nullptr;
     }
 
+    const V* search(const K& key) const {
+    const Node* current = root;
+    while (current != nullptr) {
+        if (key == current->key) return &current->value;
+        if (key < current->key) current = current->left;
+        else current = current->right;
+    }
+    return nullptr;
+    }
+
     int size()const{
         return currentSize;
     }

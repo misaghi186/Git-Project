@@ -11,13 +11,14 @@ private:
     int currentSize;
 
     void resize(){
-        T* newArr = new T[2*capacity];
+        int newCapacity = (capacity==0)? 10 : capacity*2;
+        T* newArr = new T[newCapacity];
         for(int i=0;i<currentSize;i++){
             newArr[i]=data[i];
         }
         delete[]data;
         data=newArr;
-        capacity*=2;
+        capacity=newCapacity;
     }
 public:
     explicit MyArrayList(int capacity=10){
@@ -32,6 +33,27 @@ public:
 
     MyArrayList(const MyArrayList&) = delete;
     MyArrayList& operator=(const MyArrayList&) = delete;
+
+
+    MyArrayList(MyArrayList&& other) noexcept
+    : data(other.data), capacity(other.capacity), currentSize(other.currentSize) {
+    other.data = nullptr;
+    other.capacity = 0;
+    other.currentSize = 0;
+}
+
+MyArrayList& operator=(MyArrayList&& other) noexcept {
+    if (this != &other) {
+        delete[] data;
+        data = other.data;
+        capacity = other.capacity;
+        currentSize = other.currentSize;
+        other.data = nullptr;
+        other.capacity = 0;
+        other.currentSize = 0;
+    }
+    return *this;
+}
 
     void add(const T& value){
         if(currentSize == capacity) resize();
@@ -48,13 +70,14 @@ public:
         data[index]=value;
     }
 
-    void remove(int index){
-        if(index<0 || index>=currentSize) throw std::runtime_error("index out of range");
-        for(int i=index;i<currentSize-1;i++){
-            data[i]=data[i+1];
-        }
-        currentSize--;
+    void remove(int index) {
+    if (index < 0 || index >= currentSize)
+        throw std::out_of_range("index out of range");
+    for (int i = index; i < currentSize - 1; i++) {
+        data[i] = data[i + 1];
     }
+    currentSize--;
+}
 
     int size()const{
         return currentSize;

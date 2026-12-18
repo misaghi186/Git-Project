@@ -49,14 +49,60 @@ void FileManager::createDirectory(const std::string& path){
     }
 }
 
-void FileManager::deleteFile(const std::string& path){
-    if(!std::filesystem::remove(path)){
-        throw std::runtime_error("File deletion failed");
-    }
+void FileManager::deleteFile(const std::string& path) {
+    std::error_code ec;
+    std::filesystem::remove(path, ec);
+    if (ec) throw std::runtime_error("File deletion failed: " + ec.message());
 }
 
 void FileManager::copyFile(const std::string& source, const std::string& destination){
-    if(!std::filesystem::copy_file(source,destination)){
-        throw std::runtime_error("File copy failed");
+    std::error_code ec;
+    std::filesystem::copy_file(
+        source, destination,
+        std::filesystem::copy_options::overwrite_existing, ec
+    );
+    if (ec) throw std::runtime_error("File copy failed: " + ec.message());
+}
+
+void FileManager::appendToFile(const std::string& path , const std::string& content){
+    std::ofstream file(path, std::ios::binary | std::ios::app);
+    if(!file.is_open())throw std::runtime_error("File not open for append");
+    file.write(content.data(),content.size());
+    if(!file)throw std::runtime_error("File apped failed");
+}
+
+
+void FileManager::removeDirectory(const std::string& path) {
+    std::error_code ec;
+    std::filesystem::remove_all(path, ec);
+    if (ec) throw std::runtime_error("Directory removal failed: " + ec.message());
+}
+
+void FileManager::moveFile(const std::string& source, const std::string& destination){
+    std::error_code ec;
+    std::filesystem::rename(source,destination,ec);
+    if(ec)throw std::runtime_error("File move failed: "+ ec.message());
+}
+
+MyArrayList<std::string> FileManager::listDirectory(const std::string& path){
+    MyArrayList<std::string> result;
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::directory_iterator(path, ec)) {
+        result.add(entry.path().filename().string());
     }
+    if (ec) throw std::runtime_error("Directory listing failed: " + ec.message());
+    return result;
+}
+
+
+MyArrayList<std::string> FileManager::listFilesRecursive(const std::string& path) {
+    MyArrayList<std::string> result;
+    std::error_code ec;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(path, ec)) {
+        if (entry.is_regular_file()) {
+            result.add(entry.path().string());
+        }
+    }
+    if (ec) throw std::runtime_error("Recursive listing failed: " + ec.message());
+    return result;
 }

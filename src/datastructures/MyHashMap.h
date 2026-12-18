@@ -3,15 +3,15 @@
 
 #include <string>
 
-template <typename K , typename V>
+
 class MyHashMap{
 private:
     struct Node
     {
-        K key;
-        V value;
+        std::string key;
+        std::string value;
         Node* next;
-        Node(const K& k , const V& v , Node* n=nullptr){
+        Node(const std::string& k , const std::string& v , Node* n=nullptr){
             key=k;
             value=v;
             next=n;
@@ -80,7 +80,7 @@ public:
     MyHashMap(const MyHashMap&) = delete;
     MyHashMap& operator=(const MyHashMap&) = delete;
 
-    void put(const K& key , const V& value){
+    void put(const std::string& key , const std::string& value){
         int index = getIndex(key);
 
         Node* current = buckets[index];
@@ -97,7 +97,7 @@ public:
         if(loadFactor() > 0.75) resize(capacity*2);
     }
 
-    bool get(const K& key , V& value)const{
+    bool get(const std::string& key , std::string& value)const{
         int index = getIndex(key);
 
         Node* current = buckets[index];
@@ -111,7 +111,7 @@ public:
         return false;
     }
 
-    bool remove(const K& key){
+    bool remove(const std::string& key){
         int index = getIndex(key);
 
         Node* current = buckets[index];
@@ -133,7 +133,7 @@ public:
         return false;
     }
 
-    bool containsKey(const K& key)const{
+    bool containsKey(const std::string& key)const{
         int index = getIndex(key);
 
         Node* current = buckets[index];
@@ -166,6 +166,18 @@ public:
         }
         currentSize=0;
     }
+
+
+    template <typename Func>
+void forEach(Func visit) const {
+    for (int i = 0; i < capacity; i++) {
+        Node* current = buckets[i];
+        while (current != nullptr) {
+            visit(current->key, current->value);
+            current = current->next;
+        }
+    }
+}
 
 };
 
