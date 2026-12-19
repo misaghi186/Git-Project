@@ -1,0 +1,12 @@
+# Code Runner temp files
+tempCodeRunnerFile.cpp
+tempCodeRunnerFile.h
+tempCodeRunnerFile
+
+# Build outputs
+*.o
+*.obj
+*.exe
+*.out
+build/
+cmake-build-*/
