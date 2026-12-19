@@ -557,3 +557,7 @@ MyArrayList<Conflict> RepositoryStorage::getMergeConflicts() const {
 void RepositoryStorage::clearMergeConflicts(){
     mergeConflicts.clear();
 }
+
+std::string RepositoryStorage::getWorkingAreaPath()const{
+    return repository.getWorkingAreaPath();
+}

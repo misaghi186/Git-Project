@@ -85,6 +85,9 @@ public:
     void addMergeConflict(const Conflict& conflict) override;
     MyArrayList<Conflict> getMergeConflicts() const override;
     void clearMergeConflicts() override;
+
+    std::string getWorkingAreaPath()const override;
+
 };
 
 #endif

@@ -48,6 +48,7 @@ public:
     virtual void addMergeConflict(const Conflict& conflict) = 0;
     virtual MyArrayList<Conflict> getMergeConflicts() const = 0;
     virtual void clearMergeConflicts() = 0;
+    virtual std::string getWorkingAreaPath()const=0;
 
 };
 
