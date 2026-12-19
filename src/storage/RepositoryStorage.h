@@ -1,36 +1,90 @@
 #ifndef REPOSITORYSTORAGE_H
 #define REPOSITORYSTORAGE_H
 
-#include <string>
-#include "core/Commit.h"
-#include "core/Branch.h"
-#include "core/StagingArea.h"
-#include "core/MergeState.h"
-#include "core/Config.h"
+#include "IRepositoryStorage.h"
+#include "HashMapRefTable.h"
+#include "AVLStagingArea.h"
 
-class RepositoryStorage{
+class RepositoryStorage : public IRepositoryStorage {
 private:
-    static std::string repositoryPath;
+    Repository repository;
+    BST<std::string, Commit> commitTree;
+    BranchTree branchTree;
+    RefTable* refTable;          
+    StagingArea* stagingArea;    
+    MyArrayList<Conflict> mergeConflicts;
+    Config config;
+    MergeState* mergeState;     
+    std::string headRef;         
+
+    
+    std::string myGitPath() const;
+    std::string commitsPath() const;
+    std::string refsPath() const;
+    std::string stagingPath() const;
+    std::string headFilePath() const;
+    std::string configFilePath() const;
+    std::string mergeStateFilePath() const;
+    std::string mergeConflictsFilePath() const;
+    
+
+    void writeCommitToDisk(const Commit& commit);
+    Commit readCommitFromDisk(const std::string& commitId);
+    void writeCommitFilesToDisk(const std::string& commitId, const MyArrayList<TrackedFile>& files);
+    MyArrayList<TrackedFile> readCommitFilesFromDisk(const std::string& commitId)const;
+    void writeRefToDisk(const std::string& branchName, const std::string& commitId,
+                        const std::string& parentBranch, const std::string& forkCommitId);
+    void readRefFromDisk(const std::string& branchName, std::string& commitId,
+                         std::string& parentBranch, std::string& forkCommitId);
+    void writeHeadToDisk();
+    void readHeadFromDisk();
+    void writeConfigToDisk();
+    void readConfigFromDisk();
+    void writeStagingToDisk();
+    void readStagingFromDisk();
+    void writeMergeStateToDisk();
+    void readMergeStateFromDisk();
+    void writeMergeConflictsToDisk();
+    void readMergeConflictsFromDisk();
+
 public:
-    static void initializeRepository(const std::string& rootPath);
+    RepositoryStorage(const std::string& workingAreaPath);
+    ~RepositoryStorage() override;
 
-    static void saveHEAD(const std::string& content);
-    static std::string loadHEAD();
+        
+    RepositoryStorage(const RepositoryStorage&) = delete;
+    RepositoryStorage& operator=(const RepositoryStorage&) = delete;
 
-    static void saveConfig(const Config& config);
-    static Config loadConfig();
+    void init() override;
+    void load() override;
+    void save() override;
 
-    static void saveCommit(const Commit& commit);
-    static Commit loadCommit(const std::string& commitId);
+    Config getConfig() const override;
+    void setConfig(const Config& config) override;
+    std::string getHead() const override;
+    void setHead(const std::string& headRef) override;
 
-    static void saveBranch(const Branch& branch);
-    static Branch loadBranch(const std::string& branchName);
+    Commit* findCommit(const std::string& commitId) override;
+    void addCommit(const Commit& commit) override;
+    MyArrayList<Commit> getAllCommits() const override;
+    MyArrayList<std::string> getCommitFiles(const std::string& commitId) const override;
 
-    static void saveStaging(const StagingArea& staging);
-    static StagingArea loadStaging();
+    void setBranchRef(const std::string& branchName, const std::string& commitId) override;
+    bool getBranchRef(const std::string& branchName, std::string& commitId) const override;
+    bool branchExists(const std::string& branchName) const override;
+    RefTable* getRefTable() const override;
+    BranchTree& getBranchTree() override;
 
-    static void saveMergeState(const MergeState& state);
-    static MergeState loadMergeState();
+    StagingArea* getStagingArea() const override;
+    void saveStaging() override;
+    void loadStaging() override;
+
+    void setMergeState(const MergeState& state) override;
+    MergeState* getMergeState() const override;
+    void clearMergeState() override;
+    void addMergeConflict(const Conflict& conflict) override;
+    MyArrayList<Conflict> getMergeConflicts() const override;
+    void clearMergeConflicts() override;
 };
 
 #endif

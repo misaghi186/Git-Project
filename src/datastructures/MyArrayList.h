@@ -31,8 +31,26 @@ public:
         delete[]data;
     }
 
-    MyArrayList(const MyArrayList&) = delete;
-    MyArrayList& operator=(const MyArrayList&) = delete;
+    MyArrayList(const MyArrayList& other)
+    : capacity(other.capacity), currentSize(other.currentSize) {
+    data = new T[capacity];
+    for (int i = 0; i < currentSize; i++) {
+        data[i] = other.data[i];
+    }
+}
+
+MyArrayList& operator=(const MyArrayList& other) {
+    if (this != &other) {
+        delete[] data;
+        capacity = other.capacity;
+        currentSize = other.currentSize;
+        data = new T[capacity];
+        for (int i = 0; i < currentSize; i++) {
+            data[i] = other.data[i];
+        }
+    }
+    return *this;
+}
 
 
     MyArrayList(MyArrayList&& other) noexcept
@@ -77,6 +95,13 @@ MyArrayList& operator=(MyArrayList&& other) noexcept {
         data[i] = data[i + 1];
     }
     currentSize--;
+}
+
+template <typename Func>
+void forEach(Func visit) const {
+    for (int i = 0; i < currentSize; i++) {
+        visit(data[i]);
+    }
 }
 
     int size()const{
