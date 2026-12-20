@@ -87,6 +87,7 @@ public:
     void clearMergeConflicts() override;
 
     std::string getWorkingAreaPath()const override;
+    MyArrayList<TrackedFile> getCommitTrackedFiles(const std::string& commitId)const override;
 
 };
 

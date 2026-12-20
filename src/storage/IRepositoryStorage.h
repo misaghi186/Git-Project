@@ -49,6 +49,7 @@ public:
     virtual MyArrayList<Conflict> getMergeConflicts() const = 0;
     virtual void clearMergeConflicts() = 0;
     virtual std::string getWorkingAreaPath()const=0;
+    virtual MyArrayList<TrackedFile> getCommitTrackedFiles(const std::string& commitId)const=0;
 
 };
 

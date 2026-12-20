@@ -561,3 +561,7 @@ void RepositoryStorage::clearMergeConflicts(){
 std::string RepositoryStorage::getWorkingAreaPath()const{
     return repository.getWorkingAreaPath();
 }
+
+MyArrayList<TrackedFile> RepositoryStorage::getCommitTrackedFiles(const std::string& commitId) const {
+    return readCommitFilesFromDisk(commitId);
+}
