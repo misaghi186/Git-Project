@@ -565,3 +565,21 @@ std::string RepositoryStorage::getWorkingAreaPath()const{
 MyArrayList<TrackedFile> RepositoryStorage::getCommitTrackedFiles(const std::string& commitId) const {
     return readCommitFilesFromDisk(commitId);
 }
+
+void RepositoryStorage::saveCommitFiles(const std::string& commitId, const MyArrayList<TrackedFile>& files){
+    writeCommitFilesToDisk(commitId,files);
+
+    for(int i=0;i<files.size();i++){
+        TrackedFile f = files.get(i);
+        if(f.getIsPhysical()){
+            std::string src = repository.getWorkingAreaPath() + "/" + f.getPath();
+            std::string dst = commitsPath() + "/" + commitId + "/files/"+ f.getPath();
+
+            std::size_t lastSlash = dst.find_last_of('/');
+            if (lastSlash != std::string::npos) {
+                FileManager::createDirectory(dst.substr(0, lastSlash));
+            }
+            FileManager::copyFile(src,dst);        
+        }
+    }
+}

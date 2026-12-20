@@ -89,6 +89,8 @@ public:
     std::string getWorkingAreaPath()const override;
     MyArrayList<TrackedFile> getCommitTrackedFiles(const std::string& commitId)const override;
 
+    void saveCommitFiles(const std::string& commitId, const MyArrayList<TrackedFile>& files)override;
+
 };
 
 #endif
