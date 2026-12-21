@@ -299,3 +299,116 @@ void CommitService::show(const std::string& commitId){
         std::cout << "\n";
     }
 }
+
+void CommitService::revert(const std::string& commitId) {
+    Commit* target = storage->findCommit(commitId);
+    if (target == nullptr) {
+        throw std::runtime_error("Commit not found: " + commitId);
+    }
+    std::string parentHash = target->getParentHash();
+    if (parentHash.empty()) {
+        throw std::runtime_error("Cannot revert initial commit");
+    }
+
+    MyArrayList<TrackedFile> targetFiles = storage->getCommitTrackedFiles(commitId);
+    MyArrayList<TrackedFile> parentFiles = storage->getCommitTrackedFiles(parentHash);
+
+    
+    MyArrayList<std::string> changedFiles;
+
+    targetFiles.forEach([&](const TrackedFile& tf) {
+        bool inParent = false;
+        parentFiles.forEach([&](const TrackedFile& pf) {
+            if (pf.getPath() == tf.getPath()) inParent = true;
+        });
+        if (!inParent) changedFiles.add(tf.getPath());
+    });
+
+    parentFiles.forEach([&](const TrackedFile& pf) {
+        bool inTarget = false;
+        targetFiles.forEach([&](const TrackedFile& tf) {
+            if (tf.getPath() == pf.getPath()) inTarget = true;
+        });
+        if (!inTarget) changedFiles.add(pf.getPath());
+    });
+
+    targetFiles.forEach([&](const TrackedFile& tf) {
+        parentFiles.forEach([&](const TrackedFile& pf) {
+            if (pf.getPath() == tf.getPath() && pf.getContentHash() != tf.getContentHash()) {
+                changedFiles.add(tf.getPath());
+            }
+        });
+    });
+
+    
+    std::string headCommitId = getHeadCommitId();
+    if (headCommitId.empty()) {
+        throw std::runtime_error("No HEAD commit");
+    }
+
+    MyArrayList<TrackedFile> headFiles = storage->getCommitTrackedFiles(headCommitId);
+
+    changedFiles.forEach([&](const std::string& path) {
+        std::string headHash;
+        bool inHead = false;
+        headFiles.forEach([&](const TrackedFile& hf) {
+            if (hf.getPath() == path) { inHead = true; headHash = hf.getContentHash(); }
+        });
+        std::string targetHash;
+        bool inTarget = false;
+        targetFiles.forEach([&](const TrackedFile& tf) {
+            if (tf.getPath() == path) { inTarget = true; targetHash = tf.getContentHash(); }
+        });
+
+        if (inHead && inTarget && headHash != targetHash) {
+            throw std::runtime_error("Cannot revert: file " + path + " was modified in later commits");
+        }
+        if (!inHead && inTarget) {
+            throw std::runtime_error("Cannot revert: file " + path + " was deleted in later commits");
+        }
+        if (inHead && !inTarget) {
+            throw std::runtime_error("Cannot revert: file " + path + " was added in later commits");
+        }
+    });
+
+    
+    storage->getStagingArea()->clear();
+
+    changedFiles.forEach([&](const std::string& path) {
+        bool inParent = false;
+        parentFiles.forEach([&](const TrackedFile& pf) {
+            if (pf.getPath() == path) inParent = true;
+        });
+
+        if (inParent) {
+            
+            std::string content = storage->readCommitFileContent(parentHash, path);
+            FileManager::writeFile(workingAreaPath + "/" + path, content);
+
+           
+            StagedChange c;
+            c.path = path;
+            c.changeType = ChangeType::MODIFIED;
+            c.contentHash = Hasher::hashBlob(content);
+            storage->getStagingArea()->addOrUpdate(c);
+        } else {
+            
+            std::string absPath = workingAreaPath + "/" + path;
+            if (FileManager::fileExists(absPath)) {
+                FileManager::deleteFile(absPath);
+            }
+
+            StagedChange c;
+            c.path = path;
+            c.changeType = ChangeType::DELETED;
+            c.contentHash = "";
+            storage->getStagingArea()->addOrUpdate(c);
+        }
+    });
+
+    storage->saveStaging();
+
+    
+    std::string revertMessage = "Revert \"" + target->getMessage() + "\"";
+    commit(revertMessage);
+}

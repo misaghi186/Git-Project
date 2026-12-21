@@ -30,6 +30,7 @@ public:
     std::string commit(const std::string& message);
     void log()const;
     void show(const std::string& commitId);
+    void revert(const std::string& commitId);
 };
 
 #endif

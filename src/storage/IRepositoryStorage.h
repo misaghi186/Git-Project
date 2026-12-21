@@ -52,6 +52,7 @@ public:
     virtual MyArrayList<TrackedFile> getCommitTrackedFiles(const std::string& commitId)const=0;
 
     virtual void saveCommitFiles(const std::string& commitId,const MyArrayList<TrackedFile>& files)=0;
+    virtual std::string readCommitFileContent(const std::string& commitId,const std::string& path)const=0;
 
 };
 

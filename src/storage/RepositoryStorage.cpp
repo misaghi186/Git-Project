@@ -583,3 +583,17 @@ void RepositoryStorage::saveCommitFiles(const std::string& commitId, const MyArr
         }
     }
 }
+
+std::string RepositoryStorage::readCommitFileContent(const std::string& commitId,const std::string& path)const{
+    MyArrayList<TrackedFile> files = readCommitFilesFromDisk(commitId);
+    for(int i=0;i<files.size();i++){
+        TrackedFile f = files.get(i);
+        if(f.getPath()== path){
+            std::string sourceCommit = f.getIsPhysical() ? commitId : f.getSourceCommitId();
+            std::string filePath = commitsPath() + "/" + sourceCommit + "/files/" + path;
+            return FileManager::readFile(filePath);
+        }
+    }
+
+    throw std::runtime_error("File not found in commit: " + path);
+}

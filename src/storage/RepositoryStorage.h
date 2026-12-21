@@ -90,6 +90,7 @@ public:
     MyArrayList<TrackedFile> getCommitTrackedFiles(const std::string& commitId)const override;
 
     void saveCommitFiles(const std::string& commitId, const MyArrayList<TrackedFile>& files)override;
+    std::string readCommitFileContent(const std::string& commitId,const std::string& path)const override;
 
 };
 
