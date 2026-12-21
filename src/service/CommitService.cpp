@@ -225,6 +225,11 @@ std::string CommitService::commit(const std::string& message){
     }
     storage->getBranchTree().addCommit(currentBranch, commitId);
 
+    if (storage->getMergeState() != nullptr &&
+    storage->getMergeState()->getStatus() == MergeStatus::READY_TO_COMMIT) {
+    storage->clearMergeState();
+    storage->save();
+}
 
     storage->getStagingArea()->clear();
     storage->saveStaging();

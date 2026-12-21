@@ -53,6 +53,7 @@ public:
 
     virtual void saveCommitFiles(const std::string& commitId,const MyArrayList<TrackedFile>& files)=0;
     virtual std::string readCommitFileContent(const std::string& commitId,const std::string& path)const=0;
+    virtual void updateMergeConflict(const std::string& filePath, ConflictResolution resolution)=0;
 
 };
 

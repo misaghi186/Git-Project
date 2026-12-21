@@ -597,3 +597,14 @@ std::string RepositoryStorage::readCommitFileContent(const std::string& commitId
 
     throw std::runtime_error("File not found in commit: " + path);
 }
+
+void RepositoryStorage::updateMergeConflict(const std::string& filePath,ConflictResolution resolution){
+    for(int i=0;i< mergeConflicts.size();i++){
+        if (mergeConflicts.get(i).getFilePath() == filePath) {
+            Conflict updated = mergeConflicts.get(i);
+            updated.setResolution(resolution);
+            mergeConflicts.set(i, updated);
+            return;
+        }
+    }
+}
