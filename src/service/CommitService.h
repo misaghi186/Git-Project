@@ -28,8 +28,6 @@ public:
 
     void add(const std::string& path);
     std::string commit(const std::string& message);
-    void log()const;
-    void show(const std::string& commitId);
     void revert(const std::string& commitId);
 };
 
