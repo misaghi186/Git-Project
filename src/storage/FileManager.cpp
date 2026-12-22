@@ -106,3 +106,10 @@ MyArrayList<std::string> FileManager::listFilesRecursive(const std::string& path
     if (ec) throw std::runtime_error("Recursive listing failed: " + ec.message());
     return result;
 }
+
+void FileManager::copyDirectory(const std::string& source,const std::string& destination){
+    std::error_code ec;
+    std::filesystem::copy(source, destination,
+        std::filesystem::copy_options::recursive | std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) throw std::runtime_error("Directory copy failed: " + ec.message());
+}

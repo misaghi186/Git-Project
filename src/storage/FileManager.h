@@ -18,6 +18,7 @@ public:
     static void moveFile(const std::string& source, const std::string& destination);
     static MyArrayList<std::string> listDirectory(const std::string& path);
     static MyArrayList<std::string> listFilesRecursive(const std::string& path);
+    static void copyDirectory(const std::string& source, const std::string& destination);
 };
 
 #endif
