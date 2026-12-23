@@ -1,0 +1,32 @@
+#ifndef CONSOLEVIEW_H
+#define CONSOLEVIEW_H
+
+#include <string>
+#include "storage/IRepositoryStorage.h"
+#include "service/RepositoryService.h"
+#include "service/WorkspaceService.h"
+#include "service/CommitService.h"
+#include "service/BranchService.h"
+#include "service/MergeService.h"
+#include "service/RemoteService.h"
+#include "service/HistoryService.h"
+
+class ConsoleView{
+    IRepositoryStorage* storage;
+    RepositoryService* repoService;
+    WorkspaceService* workspaceService;
+    CommitService* commitService;
+    BranchService* branchService;
+    MergeService* mergeService;
+    RemoteService* remoteService;
+    HistoryService* historyService;
+
+public:
+    ConsoleView(IRepositoryStorage* storage);
+    ~ConsoleView();
+
+    int run(int argc,char* argv[]);
+};
+
+
+#endif
