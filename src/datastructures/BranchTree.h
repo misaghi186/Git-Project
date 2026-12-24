@@ -2,6 +2,7 @@
 #define BRANCHTREE_H
 
 #include <string>
+#include <iostream>
 #include "MyLinkedList.h"
 
 class BranchTree{
@@ -42,6 +43,20 @@ private:
         clearNodes(node->firstChild);
         clearNodes(node->nextSibling);
         delete node;
+    }
+
+    void printNode(Node* node,const std::string& prefix,bool isLast)const{
+        if(node == nullptr)return;
+        std::cout << prefix;
+        std::cout << (isLast ? "└──":"├── ");
+        std::cout << node->name << "\n";
+
+        std::string newPrefix = prefix + (isLast ? "    " : "│   ");
+        Node* child = node->firstChild;
+        while(child != nullptr){
+            printNode(child, newPrefix, child->nextSibling == nullptr);
+            child = child->nextSibling;
+        }
     }
 
 public:
@@ -106,6 +121,16 @@ public:
         Node* res=find(root,branchName);
         if(res==nullptr)return nullptr;
         return &res->forkCommitId;
+    }
+
+    void printTree()const{
+        if(root == nullptr)return;
+        std::cout << root->name << "\n";
+        Node* child = root->firstChild;
+        while(child != nullptr){
+            printNode(child , "", child->nextSibling == nullptr);
+            child = child->nextSibling;
+        }
     }
 
     int size()const{

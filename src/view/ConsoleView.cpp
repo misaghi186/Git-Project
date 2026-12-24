@@ -129,7 +129,10 @@ int ConsoleView::run(int argc,char* argv[]){
         }else if(command == "checkout"){
             if (argc < 3) throw std::runtime_error("Usage: mygit checkout <name>");
             branchService->checkout(argv[2]);
-        }else if(command == "search"){
+        }else if(command == "tree"){
+            branchService->branchTree();
+        }
+        else if(command == "search"){
             if (argc < 3) throw std::runtime_error("Usage: mygit search <keyword>");
             historyService->search(argv[2]);
         }else if(command == "merge"){

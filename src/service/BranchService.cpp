@@ -127,3 +127,7 @@ void BranchService::checkout(const std::string& name){
 
 }
 
+void BranchService::branchTree(){
+    storage->getBranchTree().printTree();
+}
+

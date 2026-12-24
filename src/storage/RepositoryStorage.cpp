@@ -446,12 +446,25 @@ void RepositoryStorage::load(){
 
     if(FileManager::directoryExists(refsPath())){
         MyArrayList<std::string> branchFiles = FileManager::listDirectory(refsPath());
-        branchFiles.forEach([this](const std::string& branchName){
-            std::string commitId,parentBranch,forkCommitId;
-            readRefFromDisk(branchName,commitId,parentBranch,forkCommitId);
-            refTable->set(branchName,commitId);
-            branchTree.addBranch(branchName,parentBranch,forkCommitId);
+        
+        branchFiles.forEach([this](const std::string& branchName) {
+        std::string commitId, parentBranch, forkCommitId;
+        readRefFromDisk(branchName, commitId, parentBranch, forkCommitId);
+        if (parentBranch.empty()) {
+            refTable->set(branchName, commitId);
+            branchTree.addBranch(branchName, parentBranch, forkCommitId);
+        }
         });
+
+        branchFiles.forEach([this](const std::string& branchName) {
+        std::string commitId, parentBranch, forkCommitId;
+        readRefFromDisk(branchName, commitId, parentBranch, forkCommitId);
+        if (!parentBranch.empty()) {
+            refTable->set(branchName, commitId);
+            branchTree.addBranch(branchName, parentBranch, forkCommitId);
+        }
+        });
+        
 
         branchFiles.forEach([this](const std::string& branchName){
             std::string commitId,parentBranch,forkCommitId;

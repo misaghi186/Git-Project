@@ -21,6 +21,7 @@ public:
     void branch();
     void branch(const std::string& branchName);
     void checkout(const std::string& name);
+    void branchTree();
 };
 
 
