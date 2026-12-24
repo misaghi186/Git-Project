@@ -1,6 +1,7 @@
 #include "HistoryService.h"
 #include <iostream>
 #include <stdexcept>
+#include <ctime>
 
 HistoryService::HistoryService(IRepositoryStorage* storage)
     :storage(storage),workingAreaPath(storage->getWorkingAreaPath()){
@@ -47,7 +48,8 @@ void HistoryService::log()const{
                 if(c != nullptr){
                     std::cout << "commit " << c->getCommitId().substr(0,7) << "\n";
                     std::cout << "Author: " << c->getAuthorName() << " <" << c->getAuthorEmail() << ">\n";
-                    std::cout << "Date: " << c->getTimestamp() << "\n";
+                    std::time_t t = c->getTimestamp();
+                    std::cout << "Date: " << std::ctime(&t);
                     std::cout << "\n  " << c->getMessage() << "\n\n";
                 }
             });
@@ -68,28 +70,43 @@ void HistoryService::log()const{
     }
 }
 
-void HistoryService::show(const std::string& commitId){
+void HistoryService::show(const std::string& commitId) {
     Commit* c = storage->findCommit(commitId);
+
+    if (c == nullptr) {
+        MyArrayList<Commit> all = storage->getAllCommits();
+        for (int i = 0; i < all.size(); i++) {
+            Commit cm = all.get(i);
+            if (cm.getCommitId().size() >= commitId.size() &&
+                cm.getCommitId().substr(0, commitId.size()) == commitId) {
+                c = storage->findCommit(cm.getCommitId());
+                break;
+            }
+        }
+    }
+
     if (c == nullptr) {
         throw std::runtime_error("Commit not found: " + commitId);
     }
 
-     std::cout << "commit " << c->getCommitId() << "\n";
+    std::cout << "commit " << c->getCommitId() << "\n";
     std::cout << "Parent: " << c->getParentHash() << "\n";
     std::cout << "Author: " << c->getAuthorName()
               << " <" << c->getAuthorEmail() << ">\n";
     std::cout << "Date: " << c->getTimestamp() << "\n";
     std::cout << "\n    " << c->getMessage() << "\n\n";
 
-    MyArrayList<TrackedFile> files = storage->getCommitTrackedFiles(commitId);
+    
+    
+    MyArrayList<TrackedFile> files = storage->getCommitTrackedFiles(c->getCommitId());
     std::cout << "Files (" << files.size() << "):\n";
-    for(int i=0;i<files.size();i++){
+    for (int i = 0; i < files.size(); i++) {
         TrackedFile f = files.get(i);
         std::cout << " " << f.getPath();
-        if(f.getIsPhysical()){
+        if (f.getIsPhysical()) {
             std::cout << "[physical]";
-        }else{
-            std::cout << "[pointer ->" << f.getSourceCommitId().substr(0,7) << "]";
+        } else {
+            std::cout << "[pointer -> " << f.getSourceCommitId().substr(0, 7) << "]";
         }
         std::cout << "\n";
     }
@@ -106,6 +123,9 @@ struct SearchResult
     }
     bool operator>(const SearchResult& other)const{
         return score > other.score;
+    }
+    bool operator>=(const SearchResult& other) const {
+        return score >= other.score;
     }
 };
 

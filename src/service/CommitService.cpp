@@ -185,10 +185,17 @@ std::string CommitService::commit(const std::string& message){
     if (currentBranch.empty()) {
         throw std::runtime_error("Cannot commit in detached HEAD state");
     }
+    
+    if (storage->getMergeState() != nullptr &&
+        storage->getMergeState()->getStatus() != MergeStatus::READY_TO_COMMIT) {
+        throw std::runtime_error("Cannot commit: unresolved merge conflicts");
+    }
 
     if (storage->getStagingArea()->isEmpty()) {
         throw std::runtime_error("Nothing to commit");
     }
+
+    
 
     Config config = storage->getConfig();
     if (config.getUserName().empty() || config.getUserEmail().empty()) {
@@ -243,18 +250,33 @@ std::string CommitService::commit(const std::string& message){
 
 void CommitService::revert(const std::string& commitId) {
     Commit* target = storage->findCommit(commitId);
+
+    if (target == nullptr) {
+        MyArrayList<Commit> all = storage->getAllCommits();
+        for (int i = 0; i < all.size(); i++) {
+            Commit cm = all.get(i);
+            if (cm.getCommitId().size() >= commitId.size() &&
+                cm.getCommitId().substr(0, commitId.size()) == commitId) {
+                target = storage->findCommit(cm.getCommitId());
+                break;
+            }
+        }
+    }
+
     if (target == nullptr) {
         throw std::runtime_error("Commit not found: " + commitId);
     }
+
+   
+    std::string fullCommitId = target->getCommitId();
     std::string parentHash = target->getParentHash();
     if (parentHash.empty()) {
         throw std::runtime_error("Cannot revert initial commit");
     }
 
-    MyArrayList<TrackedFile> targetFiles = storage->getCommitTrackedFiles(commitId);
+    MyArrayList<TrackedFile> targetFiles = storage->getCommitTrackedFiles(fullCommitId);
     MyArrayList<TrackedFile> parentFiles = storage->getCommitTrackedFiles(parentHash);
 
-    
     MyArrayList<std::string> changedFiles;
 
     targetFiles.forEach([&](const TrackedFile& tf) {
@@ -281,7 +303,6 @@ void CommitService::revert(const std::string& commitId) {
         });
     });
 
-    
     std::string headCommitId = getHeadCommitId();
     if (headCommitId.empty()) {
         throw std::runtime_error("No HEAD commit");
@@ -312,7 +333,6 @@ void CommitService::revert(const std::string& commitId) {
         }
     });
 
-    
     storage->getStagingArea()->clear();
 
     changedFiles.forEach([&](const std::string& path) {
@@ -322,18 +342,15 @@ void CommitService::revert(const std::string& commitId) {
         });
 
         if (inParent) {
-            
             std::string content = storage->readCommitFileContent(parentHash, path);
             FileManager::writeFile(workingAreaPath + "/" + path, content);
 
-           
             StagedChange c;
             c.path = path;
             c.changeType = ChangeType::MODIFIED;
             c.contentHash = Hasher::hashBlob(content);
             storage->getStagingArea()->addOrUpdate(c);
         } else {
-            
             std::string absPath = workingAreaPath + "/" + path;
             if (FileManager::fileExists(absPath)) {
                 FileManager::deleteFile(absPath);
@@ -349,7 +366,6 @@ void CommitService::revert(const std::string& commitId) {
 
     storage->saveStaging();
 
-    
     std::string revertMessage = "Revert \"" + target->getMessage() + "\"";
     commit(revertMessage);
 }

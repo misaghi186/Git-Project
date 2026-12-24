@@ -15,6 +15,7 @@ private:
     std::string filePath;
     ConflictResolution resolution;
 public:
+    Conflict() : filePath(""), resolution(ConflictResolution::UNRESOLVED) {}
     Conflict(const std::string& filePath );
 
     const std::string& getFilePath()const;

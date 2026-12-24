@@ -9,7 +9,7 @@ std::string FileManager::readFile(const std::string& path){
     std::ifstream file(path,std::ios::binary);
 
     if(!file.is_open()){
-        throw std::runtime_error("File not open");
+        throw std::runtime_error("File not open"+path);
     }
     
     std::string text(
@@ -24,7 +24,7 @@ void FileManager::writeFile(const std::string& path, const std::string& content)
     std::ofstream file(path,std::ios::binary | std::ios::trunc);
 
     if(!file.is_open()){
-        throw std::runtime_error("File not open");
+        throw std::runtime_error("File not open" +path);
     }
 
     file.write(content.data(),content.size());

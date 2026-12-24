@@ -11,6 +11,8 @@ private:
     std::string sourceCommitId;
 
 public:
+    TrackedFile()
+        : path(""), contentHash(""), isPhysical(false), sourceCommitId("") {}
     TrackedFile(
         const std::string& path,
         const std::string& contentHash,

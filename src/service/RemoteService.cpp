@@ -43,7 +43,9 @@ bool RemoteService::isAncestor(const std::string& ancestorId,const std::string& 
         if(current == ancestorId)return true;
 
         std::string metaPath = commitsBasePath + "/" + current + "/meta";
-        if (!FileManager::fileExists(metaPath)) break;
+        if (!FileManager::fileExists(metaPath)) {
+            throw std::runtime_error("Meta not found: " + metaPath);
+        }
         std::string content = FileManager::readFile(metaPath);
 
         std::string parentHash;
@@ -139,28 +141,42 @@ void RemoteService::push(){
 
 }
 
-void RemoteService::copyCommitToRemote(const std::string& commitId , const std::string& remoteGitPath){
+void RemoteService::copyCommitToRemote(const std::string& commitId, const std::string& remoteGitPath) {
     std::string srcDir = workingAreaPath + "/.mygit/commits/" + commitId;
-    std::string dstDir = remoteGitPath + "/commits/"+ commitId;
+    for (std::size_t i = 0; i < srcDir.size(); i++) {
+        if (srcDir[i] == '\\') srcDir[i] = '/';
+    }
+    std::string dstDir = remoteGitPath + "/commits/" + commitId;
+    for (std::size_t i = 0; i < dstDir.size(); i++) {
+        if (dstDir[i] == '\\') dstDir[i] = '/';
+    }
 
     if (FileManager::directoryExists(dstDir)) return;
     FileManager::createDirectory(dstDir);
 
-    FileManager::copyFile(srcDir + "/meta",dstDir + "/meta");
+    FileManager::copyFile(srcDir + "/meta", dstDir + "/meta");
     if (FileManager::fileExists(srcDir + "/files.txt")) {
         FileManager::copyFile(srcDir + "/files.txt", dstDir + "/files.txt");
     }
 
-    if(FileManager::directoryExists(srcDir + "/files")){
+    if (FileManager::directoryExists(srcDir + "/files")) {
+        std::string filesDir = srcDir + "/files";
+        for (std::size_t i = 0; i < filesDir.size(); i++) {
+            if (filesDir[i] == '\\') filesDir[i] = '/';
+        }
         MyArrayList<std::string> files = FileManager::listFilesRecursive(srcDir + "/files");
-        files.forEach([&](const std::string& absPath){
-           std::string rel = absPath.substr((srcDir + "/files").size() + 1);
+        files.forEach([&](const std::string& absPath) {
+            std::string normAbs = absPath;
+            for (std::size_t i = 0; i < normAbs.size(); i++) {
+                if (normAbs[i] == '\\') normAbs[i] = '/';
+            }
+            std::string rel = normAbs.substr(filesDir.size() + 1);
             std::string dstPath = dstDir + "/files/" + rel;
             std::size_t lastSlash = dstPath.find_last_of('/');
             if (lastSlash != std::string::npos) {
                 FileManager::createDirectory(dstPath.substr(0, lastSlash));
             }
-            FileManager::copyFile(absPath, dstPath); 
+            FileManager::copyFile(absPath, dstPath);
         });
     }
 }
@@ -210,6 +226,9 @@ void RemoteService::pull(){
         newCommits.add(current);
 
         std::string metaPath = remoteCommitsPath + "/" + current + "/meta";
+        if (!FileManager::fileExists(metaPath)) {
+    throw std::runtime_error("Remote meta not found: " + metaPath);
+        }
         std::string content = FileManager::readFile(metaPath);
         std::string parentHash;
         std::size_t pos = 0;
@@ -232,6 +251,9 @@ void RemoteService::pull(){
 
     std::string localRefPath = workingAreaPath + "/.mygit/refs/heads/" + currentBranch;
     std::string remoteRefPath = remoteGitPath + "/refs/heads/" + currentBranch;
+    if (!FileManager::fileExists(remoteRefPath)) {
+    throw std::runtime_error("Remote ref not found: " + remoteRefPath);
+    }
     std::string remoteRefContent = FileManager::readFile(remoteRefPath);
     FileManager::writeFile(localRefPath, remoteRefContent);
 
@@ -275,9 +297,20 @@ void RemoteService::clone(const std::string& remoteUrl){
     std::cout << "Cloned " << remoteUrl << "\n";
 }
 
-void RemoteService::copyCommitToLocal(const std::string& commitId,const std::string& remoteGitPath){
+void RemoteService::copyCommitToLocal(const std::string& commitId, const std::string& remoteGitPath) {
+   
     std::string srcDir = remoteGitPath + "/commits/" + commitId;
-    std::string dstDir = workingAreaPath + "/.mygit/commits/" + commitId;
+for (std::size_t i = 0; i < srcDir.size(); i++) {
+    if (srcDir[i] == '\\') srcDir[i] = '/';
+}
+std::string dstDir = workingAreaPath + "/.mygit/commits/" + commitId;
+for (std::size_t i = 0; i < dstDir.size(); i++) {
+    if (dstDir[i] == '\\') dstDir[i] = '/';
+}
+
+    if (!FileManager::fileExists(srcDir + "/meta")) {
+        throw std::runtime_error("Source meta not found: " + srcDir + "/meta");
+    }
 
     if (FileManager::directoryExists(dstDir)) return;
     FileManager::createDirectory(dstDir);
@@ -288,9 +321,17 @@ void RemoteService::copyCommitToLocal(const std::string& commitId,const std::str
     }
 
     if (FileManager::directoryExists(srcDir + "/files")) {
+        std::string filesDir = srcDir + "/files";
+        for (std::size_t i = 0; i < filesDir.size(); i++) {
+            if (filesDir[i] == '\\') filesDir[i] = '/';
+        }
         MyArrayList<std::string> files = FileManager::listFilesRecursive(srcDir + "/files");
         files.forEach([&](const std::string& absPath) {
-            std::string rel = absPath.substr((srcDir + "/files").size() + 1);
+            std::string normAbs = absPath;
+            for (std::size_t i = 0; i < normAbs.size(); i++) {
+                if (normAbs[i] == '\\') normAbs[i] = '/';
+            }
+            std::string rel = normAbs.substr(filesDir.size() + 1);
             std::string dstPath = dstDir + "/files/" + rel;
             std::size_t lastSlash = dstPath.find_last_of('/');
             if (lastSlash != std::string::npos) {
@@ -308,6 +349,9 @@ void RemoteService::updateWorkingArea(const std::string& commitId){
     MyArrayList<std::string> workingRelative;
     workingFiles.forEach([&](const std::string& absPath) {
         std::string rel = absPath.substr(workingAreaPath.size() + 1);
+        for (std::size_t i = 0; i < rel.size(); i++) {
+        if (rel[i] == '\\') rel[i] = '/';
+    }
         if (rel.size() >= 7 && rel.substr(0, 7) == ".mygit/") return;
         if (rel == ".mygit") return;
         workingRelative.add(rel);
@@ -335,11 +379,15 @@ void RemoteService::updateWorkingArea(const std::string& commitId){
     });
 }
 
-void RemoteService::remote(const std::string& url){
+void RemoteService::remote(const std::string& url) {
     Config c = storage->getConfig();
-    Config updated(c.getUserName(),c.getUserEmail(),url);
+    Config updated(c.getUserName(), c.getUserEmail(), url);
     storage->setConfig(updated);
-    storage->save();
+    try {
+        storage->save();
+    } catch (const std::exception& e) {
+        throw std::runtime_error("Save failed: " + std::string(e.what()));
+    }
     std::cout << "Remote URL set to: " << url << "\n";
 }
 

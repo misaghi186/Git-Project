@@ -41,6 +41,9 @@ void BranchService::updateWorkingArea(const std::string& commitId){
     MyArrayList<std::string> workingRelative;
     workingFiles.forEach([&](const std::string& absPath){
         std::string rel = absPath.substr(workingAreaPath.size()+1);
+        for (std::size_t i = 0; i < rel.size(); i++) {
+        if (rel[i] == '\\') rel[i] = '/';
+    }
         if (rel.size() >= 7 && rel.substr(0, 7) == ".mygit/") return;
         if (rel == ".mygit") return;
         workingRelative.add(rel);

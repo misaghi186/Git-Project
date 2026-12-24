@@ -16,6 +16,9 @@ MyArrayList<std::string> WorkspaceService::getWorkingAreaFiles()const{
     MyArrayList<std::string> all = FileManager::listFilesRecursive(workingAreaPath);
     all.forEach([&result,this](const std::string& absPath){
         std::string rel= absPath.substr(workingAreaPath.size()+1);
+        for (std::size_t i = 0; i < rel.size(); i++) {
+            if (rel[i] == '\\') rel[i] = '/';
+        }
         if(rel.size() >=7 && rel.substr(0,7) == ".mygit/")return;
         if(rel == ".mygit")return;
         result.add(rel);

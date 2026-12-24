@@ -1,25 +1,25 @@
-
-cmake_minimum_required(VERSION 3.20)
-
-project(MyGit LANGUAGES CXX)
+cmake_minimum_required(VERSION 3.10)
+project(mygit)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-set(OPENSSL_ROOT_DIR "C:/msys64/ucrt64")
-set(OPENSSL_INCLUDE_DIR "C:/msys64/ucrt64/include")
 
+file(GLOB_RECURSE SOURCES
+    "src/core/*.cpp"
+    "src/storage/*.cpp"
+    "src/service/*.cpp"
+    "src/view/*.cpp"
+    "src/algorithms/*.cpp"
+    "src/datastructures/*.cpp"
+    "src/main.cpp"
+)
+
+add_executable(mygit ${SOURCES})
+
+
+target_include_directories(mygit PRIVATE src)
+
+# OpenSSL
 find_package(OpenSSL REQUIRED)
-
-add_executable(MyGit
-    test/hasher_test.cpp
-    src/algorithms/Hasher.cpp
-)
-
-target_include_directories(MyGit PRIVATE
-    src/algorithms
-)
-
-target_link_libraries(MyGit PRIVATE
-    OpenSSL::Crypto
-)
+target_link_libraries(mygit PRIVATE OpenSSL::SSL OpenSSL::Crypto)

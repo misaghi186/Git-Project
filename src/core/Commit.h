@@ -14,6 +14,9 @@ private:
     std::string message;
 
 public:
+    Commit()
+        : commitId(""), parentHash(""), authorName(""), authorEmail(""),
+          timestamp(0), message("") {}
     Commit(const std::string& commitId ,const std::string& parentHash ,const std::string& authorName,
        const std::string& authorEmail , std::int64_t timestamp ,const std::string& message);
 

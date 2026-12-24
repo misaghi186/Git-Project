@@ -10,3 +10,29 @@ tempCodeRunnerFile
 *.out
 build/
 cmake-build-*/
+main
+main.exe
+
+# Test / runtime directories 
+test-repo/
+remote/
+clone-dir/
+*.mygit/
+
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Qt Creator
+.qtcreator/
+CMakeLists.txt.user
