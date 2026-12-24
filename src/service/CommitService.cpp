@@ -369,3 +369,77 @@ void CommitService::revert(const std::string& commitId) {
     std::string revertMessage = "Revert \"" + target->getMessage() + "\"";
     commit(revertMessage);
 }
+
+void CommitService::updateWorkingArea(const std::string& commitId) {
+    MyArrayList<TrackedFile> commitFiles = storage->getCommitTrackedFiles(commitId);
+
+    MyArrayList<std::string> workingFiles = FileManager::listFilesRecursive(workingAreaPath);
+    MyArrayList<std::string> workingRelative;
+    workingFiles.forEach([&](const std::string& absPath) {
+        std::string rel = absPath.substr(workingAreaPath.size() + 1);
+        for (std::size_t i = 0; i < rel.size(); i++) {
+            if (rel[i] == '\\') rel[i] = '/';
+        }
+        if (rel.size() >= 7 && rel.substr(0, 7) == ".mygit/") return;
+        if (rel == ".mygit") return;
+        workingRelative.add(rel);
+    });
+
+    workingRelative.forEach([&](const std::string& path) {
+        bool inCommit = false;
+        commitFiles.forEach([&](const TrackedFile& tf) {
+            if (tf.getPath() == path) inCommit = true;
+        });
+        if (!inCommit) {
+            FileManager::deleteFile(workingAreaPath + "/" + path);
+        }
+    });
+
+    commitFiles.forEach([&](const TrackedFile& tf) {
+        std::string content = storage->readCommitFileContent(commitId, tf.getPath());
+        std::string absPath = workingAreaPath + "/" + tf.getPath();
+        std::size_t lastSlash = absPath.find_last_of('/');
+        if (lastSlash != std::string::npos) {
+            FileManager::createDirectory(absPath.substr(0, lastSlash));
+        }
+        FileManager::writeFile(absPath, content);
+    });
+}
+
+void CommitService::reset(const std::string& commitId,bool hard){
+    std::string currentBranch = getCurrentBranch();
+    if (currentBranch.empty()) {
+        throw std::runtime_error("Cannot reset in detached HEAD state");
+    }
+
+    Commit* target = storage->findCommit(commitId);
+    if(target == nullptr){
+        MyArrayList<Commit> all = storage->getAllCommits();
+        for(int i=0;i<all.size();i++){
+            Commit cm = all.get(i);
+            if(cm.getCommitId().size() >= commitId.size() &&
+                cm.getCommitId().substr(0,commitId.size()) == commitId){
+                    target = storage->findCommit(cm.getCommitId());
+                    break;
+                }
+        }
+    }
+    if (target == nullptr) {
+        throw std::runtime_error("Commit not found: " + commitId);
+    }
+
+    std::string fullCommitId = target->getCommitId();
+
+    storage->setBranchRef(currentBranch, fullCommitId);
+
+    if(hard){
+        updateWorkingArea(fullCommitId);
+        storage->getStagingArea()->clear();
+        storage->saveStaging();
+    }
+
+    storage->load();
+
+    storage->save();
+
+}

@@ -10,6 +10,7 @@
 #include "service/MergeService.h"
 #include "service/RemoteService.h"
 #include "service/HistoryService.h"
+#include "service/UndoService.h"
 
 class ConsoleView{
     IRepositoryStorage* storage;
@@ -20,6 +21,7 @@ class ConsoleView{
     MergeService* mergeService;
     RemoteService* remoteService;
     HistoryService* historyService;
+    UndoService* undoService;
 
 public:
     ConsoleView(IRepositoryStorage* storage);

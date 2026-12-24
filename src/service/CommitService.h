@@ -22,6 +22,7 @@ private:
                                 std::int64_t timestamp,
                                 const std::string& message,
                                 const MyArrayList<TrackedFile>& files) const;
+    void updateWorkingArea(const std::string& commitId);
 
 public:
     explicit CommitService(IRepositoryStorage* storage);
@@ -29,6 +30,7 @@ public:
     void add(const std::string& path);
     std::string commit(const std::string& message);
     void revert(const std::string& commitId);
+    void reset(const std::string& commitId,bool hard);
 };
 
 #endif
