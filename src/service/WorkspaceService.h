@@ -34,6 +34,7 @@ public:
 
     MyArrayList<std::string> lsFiles()const;
     void fileTree();
+    void fileTree(const std::string& path);
 };
 
 #endif

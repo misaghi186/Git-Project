@@ -1,6 +1,7 @@
 #include "WorkspaceService.h"
 #include "storage/FileManager.h"
 #include "algorithms/Hasher.h"
+#include "datastructures/FileTree.h"
 #include <stdexcept>
 #include <memory>
 
@@ -145,5 +146,21 @@ void WorkspaceService::fileTree(){
     MyArrayList<std::string> files = getWorkingAreaFiles();
     FileTree tree;
     tree.buildFromPath(files);
+    tree.printTree();
+}
+
+void WorkspaceService::fileTree(const std::string& path){
+    std::string fullPath = workingAreaPath + "/" + path;
+    MyArrayList<std::string> files = FileManager::listFilesRecursive(fullPath);
+    MyArrayList<std::string> relative;
+    files.forEach([&](const std::string& absPath){
+        std::string rel = absPath.substr(fullPath.size()+1);
+        for(std::size_t i=0;i<rel.size();i++){
+            if(rel[i] == '\\') rel[i] = '/';
+        }
+        relative.add(rel);
+    });
+    FileTree tree;
+    tree.buildFromPath(relative);
     tree.printTree();
 }

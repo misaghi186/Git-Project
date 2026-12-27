@@ -103,7 +103,7 @@ MyArrayList<std::string> FileManager::listFilesRecursive(const std::string& path
             result.add(entry.path().string());
         }
     }
-    if (ec) throw std::runtime_error("Recursive listing failed: " + ec.message());
+    if (ec) throw std::runtime_error("Recursive listing failed: " + ec.message() + " path:[" + path + "]");
     return result;
 }
 

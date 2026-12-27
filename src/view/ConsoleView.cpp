@@ -2,8 +2,42 @@
 #include <iostream>
 #include <stdexcept>
 
+#include "../datastructures/MyArrayList.h"
+#include  "storage/FileManager.h"
+
+static std::string resolvePath(const std::string& currentDir,const std::string& target){
+    if (target.empty())return currentDir;
+    if (target[0] == '/') return target.substr(1);
+
+    std::string full = currentDir.empty() ? target : currentDir + "/" + target;
+
+    MyArrayList<std::string> parts;
+    std::size_t pos =0;
+    while (pos < full.size())
+    {
+        std::size_t end = full.find('/', pos);
+        if (end == std::string::npos) end = full.size();
+        std::string part = full.substr(pos, end - pos);
+        pos = end + 1;
+        if (part.empty() || part == ".") continue;
+        if (part == "..") {
+            if (!parts.isEmpty()) parts.remove(parts.size() - 1);
+        } else {
+            parts.add(part);
+        }
+    }
+
+    std::string result;
+    for (int i = 0; i < parts.size(); i++) {
+        if (i > 0) result += "/";
+        result += parts.get(i);
+    }
+    return result;
+}
+
 ConsoleView::ConsoleView(IRepositoryStorage* storage)
     : storage(storage),
+      currentDir(""),
       repoService(new RepositoryService(storage)),
       workspaceService(new WorkspaceService(storage)),
       commitService(new CommitService(storage)),
@@ -12,7 +46,15 @@ ConsoleView::ConsoleView(IRepositoryStorage* storage)
       remoteService(new RemoteService(storage)),
       historyService(new HistoryService(storage)),
       undoService(new UndoService(storage,commitService))
-{}
+{
+    std::string path = storage->getWorkingAreaPath() + "/.mygit/CURRENT_DIR";
+    if (FileManager::fileExists(path)) {
+        currentDir = FileManager::readFile(path);
+        while (!currentDir.empty() && (currentDir.back() == '\n' || currentDir.back() == '\r')) {
+            currentDir.pop_back();
+        }
+    }
+}
 
 ConsoleView::~ConsoleView() {
     delete repoService;
@@ -42,9 +84,91 @@ int ConsoleView::run(int argc,char* argv[]){
 
     std::string command = argv[1];
 
+    
+
     try{
-        if(command == "init"){
+        if (command == "touch"){
+        if (argc <3) throw std::runtime_error("Usage: touch <file>");
+        std::string path = resolvePath(currentDir, argv[2]);
+        FileManager::writeFile(storage->getWorkingAreaPath() + "/" + path, "");
+        return 0;
+        }
+        else if(command == "write"){
+            bool append = false;
+            std::string file,text;
+            for(int i=2;i< argc;i++){
+                if (std::string(argv[i]) == "-a") append = true;
+            else if (file.empty()) file = argv[i];
+            else { text = argv[i]; break; }
+            }
+            if (file.empty() || text.empty()) {
+            throw std::runtime_error("Usage: write [-a] <file> \"<text>\"");
+            }
+            std::string path = resolvePath(currentDir, file);
+            std::string processed;
+        for (std::size_t i = 0; i < text.size(); i++) {
+            if (text[i] == '\\' && i + 1 < text.size() && text[i+1] == 'n') {
+                processed += '\n';
+                i++;
+            } else {
+                processed += text[i];
+            }
+        }
+        if (append) FileManager::appendToFile(storage->getWorkingAreaPath() + "/" + path, processed);
+        else FileManager::writeFile(storage->getWorkingAreaPath() + "/" + path, processed);
+        return 0;
+        }  
+        else if(command == "cat"){
+            if (argc < 3) throw std::runtime_error("Usage: cat <file>");
+            std::string path = resolvePath(currentDir,argv[2]);
+            std::cout << FileManager::readFile(storage->getWorkingAreaPath()+ "/"+path);
+            
+        } 
+        else if(command == "mkdir"){
+            if (argc < 3) throw std::runtime_error("Usage: mkdir <dir>");
+            std::string path = resolvePath(currentDir, argv[2]);
+            FileManager::createDirectory(storage->getWorkingAreaPath() + "/" + path);
+        }else if(command == "cd"){
+            if (argc < 3) throw std::runtime_error("Usage: cd <dir>");
+            std::string target = argv[2];
+            if(target == "/"){
+                currentDir = "";
+            }else if(target == ".."){
+                if(!currentDir.empty()){
+                    std::size_t lastSlash = currentDir.find_last_of('/');
+                    if (lastSlash == std::string::npos) currentDir = "";
+                    else currentDir = currentDir.substr(0, lastSlash);
+                }
+            }else{
+                 std::string path = resolvePath(currentDir, target);
+            if (!FileManager::directoryExists(storage->getWorkingAreaPath() + "/" + path)) {
+                throw std::runtime_error("Directory not found: " + path);
+            }
+            currentDir = path;
+            }
+            FileManager::writeFile(storage->getWorkingAreaPath() + "/.mygit/CURRENT_DIR", currentDir);
+        }else if(command == "ls"){
+            std::string path = (argc >=3) ? resolvePath(currentDir,argv[2]) : currentDir;
+            MyArrayList<std::string> entries = FileManager::listDirectory(storage->getWorkingAreaPath() + "/" + path);
+            entries.forEach([](const std::string& e) { std::cout << e << "\n"; });
+        }else if(command == "rm"){
+            bool recursive = false;
+            std::string target;
+            for(int i=2;i<argc;i++){
+                if(std::string(argv[i]) == "-r") recursive = true;
+                else {target = argv[i];break;}
+            }
+            if (target.empty()) throw std::runtime_error("Usage: rm [-r] <path>");
+            std::string path = resolvePath(currentDir, target);
+            if (path == ".mygit" || path.substr(0, 7) == ".mygit/") {
+            throw std::runtime_error("Cannot remove .mygit");
+            }
+            if(recursive) FileManager::removeDirectory(storage->getWorkingAreaPath() + "/" + path);
+            else FileManager::deleteFile(storage->getWorkingAreaPath() + "/" + path);
+        }
+        else if(command == "init"){
             repoService->init();
+            FileManager::writeFile(storage->getWorkingAreaPath() + "/.mygit/CURRENT_DIR", "");
             std::cout << "Initialized empty mygit repository\n";
         }else if(command == "config"){
             if(argc >= 4){
@@ -99,8 +223,9 @@ int ConsoleView::run(int argc,char* argv[]){
             });
         }else if(command == "add"){
             if (argc < 3) throw std::runtime_error("Usage: mygit add <file>");
-            commitService->add(argv[2]);
-            undoService->recordOperation("add:" + std::string(argv[2]));
+            std::string path = resolvePath(currentDir,argv[2]);
+            commitService->add(path);
+            undoService->recordOperation("add:" + path);
         }else if(command == "commit"){
             std::string message;
             for(int i=2;i< argc;i++){
@@ -132,8 +257,11 @@ int ConsoleView::run(int argc,char* argv[]){
         }else if(command == "tree"){
             if( argc >= 3 && std::string(argv[2]) == "--files"){
                 workspaceService->fileTree();
+            }else if(argc >=3){
+                std::string path = resolvePath(currentDir,argv[2]);
+                workspaceService->fileTree(path);
             }else{
-                branchService->branchTree();
+                branchService->branchTree();    
             }
         }
         else if(command == "search"){
@@ -146,7 +274,7 @@ int ConsoleView::run(int argc,char* argv[]){
             if (argc < 4) {
                 throw std::runtime_error("Usage: mygit resolve <file> --ours|--theirs|--manual");
             }
-            std::string filePath = argv[2];
+            std::string filePath = resolvePath(currentDir,argv[2]);
             std::string resolutionStr = argv[3];
             ConflictResolution res;
             if(resolutionStr == "--ours") res = ConflictResolution::OURS;

@@ -22,7 +22,7 @@ class ConsoleView{
     RemoteService* remoteService;
     HistoryService* historyService;
     UndoService* undoService;
-
+    std::string currentDir;
 public:
     ConsoleView(IRepositoryStorage* storage);
     ~ConsoleView();
