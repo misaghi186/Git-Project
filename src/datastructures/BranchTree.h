@@ -3,7 +3,6 @@
 
 #include <string>
 #include <iostream>
-#include <windows.h>
 #include "MyLinkedList.h"
 
 class BranchTree{
@@ -46,21 +45,24 @@ private:
         delete node;
     }
 
-    void printNode(Node* node,const std::string& prefix,bool isLast)const{
-        SetConsoleOutputCP(CP_UTF8);
-        SetConsoleCP(CP_UTF8);
-        if(node == nullptr)return;
-        std::cout << prefix;
-        std::cout << (isLast ? "└──":"├── ");
-        std::cout << node->name << "\n";
-
-        std::string newPrefix = prefix + (isLast ? "    " : "│   ");
-        Node* child = node->firstChild;
-        while(child != nullptr){
-            printNode(child, newPrefix, child->nextSibling == nullptr);
-            child = child->nextSibling;
-        }
+void printNode(Node* node, const std::string& prefix, bool isLast, const std::string& currentBranch) const {
+    if (node == nullptr) return;
+    std::cout << prefix;
+    std::cout << (isLast ? "└── " : "├── ");
+    std::cout << node->name;
+    if (node->name == currentBranch) std::cout << " *";
+    if (!node->forkCommitId.empty()) {
+        std::cout << " (fork: " << node->forkCommitId.substr(0, 7) << ")";
     }
+    std::cout << "\n";
+
+    std::string newPrefix = prefix + (isLast ? "    " : "│   ");
+    Node* child = node->firstChild;
+    while (child != nullptr) {
+        printNode(child, newPrefix, child->nextSibling == nullptr, currentBranch);
+        child = child->nextSibling;
+    }
+}
 
 public:
     BranchTree():root(nullptr),currentSize(0){}
@@ -126,14 +128,16 @@ public:
         return &res->forkCommitId;
     }
 
-    void printTree()const{
-        if(root == nullptr)return;
-        std::cout << root->name << "\n";
+    void printTree(const std::string& currentBranch)const{
+        if (root == nullptr) return;
+        std::cout << root->name;
+        if (root->name == currentBranch) std::cout << " *";
+        std::cout << "\n";
         Node* child = root->firstChild;
-        while(child != nullptr){
-            printNode(child , "", child->nextSibling == nullptr);
-            child = child->nextSibling;
-        }
+        while (child != nullptr) {
+        printNode(child, "", child->nextSibling == nullptr, currentBranch);
+        child = child->nextSibling;
+    }
     }
 
     int size()const{

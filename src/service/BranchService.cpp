@@ -71,17 +71,7 @@ void BranchService::updateWorkingArea(const std::string& commitId){
 }
 
 void BranchService::branch(){
-    std::string currentBranch = getCurrentBranch();
-    std::unique_ptr<RefTable::Iterator> it(storage->getRefTable()->createIterator());
-    while(it->hasNext()){
-        std::string branchName,commitId;
-        it->next(branchName,commitId);
-        if(branchName == currentBranch){
-            std::cout << "* " << branchName << "\n"; 
-        }else{
-            std::cout << " " << branchName << "\n";
-        }
-    }
+    branchTree();
 }
 
 void BranchService::branch(const std::string& branchName) {
@@ -128,6 +118,7 @@ void BranchService::checkout(const std::string& name){
 }
 
 void BranchService::branchTree(){
-    storage->getBranchTree().printTree();
+    std::string currentBranch = getCurrentBranch();
+    storage->getBranchTree().printTree(currentBranch);
 }
 
