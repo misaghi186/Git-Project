@@ -4,7 +4,7 @@
 
 UndoService::UndoService(IRepositoryStorage* storage,CommitService* commitService)
     :storage(storage),commitService(commitService),
-    undoFilePath(storage->getWorkingAreaPath()+ "/.mygit/undo.log"){
+    undoFilePath(storage->getWorkingAreaPath()+ "/.mygit/UNDO_STACK"){
         loadStack();
     }
 
@@ -19,61 +19,55 @@ void UndoService::loadStack(){
         std::string line = content.substr(pos, end - pos);
         pos = end + 1;
         if (line.empty()) continue;
-        operationStack.push(line); 
+        undoStack.push(line); 
     }
 }
 
 void UndoService::saveStack(){
     std::string content;
-    operationStack.forEach([&content](const std::string& op){
+    undoStack.forEach([&content](const std::string& op){
         content += op + "\n";
     });
     FileManager::writeFile(undoFilePath, content);
 }
 
-void UndoService::recordOperation(const std::string& op){
-    operationStack.push(op);
+void UndoService::pushUndo(const std::string& branchName,const std::string& commitId){
+    undoStack.push(branchName + " " + commitId);
     saveStack();
 }
 
 bool UndoService::hasUndo() const {
-    return !operationStack.isEmpty();
+    return !undoStack.isEmpty();
 }
 
 void UndoService::undo(){
-    if(operationStack.isEmpty()){
+    if(undoStack.isEmpty()){
         throw std::runtime_error("Nothing to undo");
     }
 
-    std::string op = operationStack.pop();
-    
-    std::size_t sep = op.find(':');
-    if (sep == std::string::npos) {
-        throw std::runtime_error("Invalid operation: " + op);
+    std::string top = undoStack.peek();
+    std::size_t sep = top.find(' ');
+    if(sep == std::string::npos){
+        throw std::runtime_error("Invalid undo stack entry: " + top);
     }
-    std::string type = op.substr(0, sep);
-    std::string data = op.substr(sep + 1);
+    std::string branchName = top.substr(0,sep);
+    std::string commitId = top.substr(sep+1);
 
-    if(type == "add"){
-        if (storage->getStagingArea()->remove(data)) {
-            storage->saveStaging();
-            std::cout << "Undo add: " << data << "\n";
-        } else {
-            throw std::runtime_error("Cannot undo add: " + data);
-        }
-    }else if(type == "commit"){
-         Commit* c = storage->findCommit(data);
-        if (c == nullptr) {
-            throw std::runtime_error("Commit not found: " + data);
-        }
-        std::string parentHash = c->getParentHash();
-        if (parentHash.empty()) {
-            throw std::runtime_error("Cannot undo initial commit");
-        }
-        commitService->reset(parentHash, true);
-        std::cout << "Undo commit: " << data << "\n";
-    }else{
-        throw std::runtime_error("Unknown operation: " + type);
+    std::string head = storage->getHead();
+    const std::string prefix = "ref: refs/heads/";
+    std::string currentBranch;
+    if (head.size() > prefix.size() && head.substr(0, prefix.size()) == prefix) {
+        currentBranch = head.substr(prefix.size());
     }
+    if (branchName != currentBranch) {
+        throw std::runtime_error("Undo top is for branch '" + branchName +
+                                  "', not current branch '" + currentBranch + "'");
+    }
+
+    commitService->reset(commitId,"hard");
+
+    undoStack.pop();
     saveStack();
+
+    std::cout << "Undo: reset " << branchName << " to " << commitId.substr(0, 7) << "\n";
 }

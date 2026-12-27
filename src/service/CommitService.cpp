@@ -406,10 +406,14 @@ void CommitService::updateWorkingArea(const std::string& commitId) {
     });
 }
 
-void CommitService::reset(const std::string& commitId,bool hard){
+void CommitService::reset(const std::string& commitId,const std::string& mode){
     std::string currentBranch = getCurrentBranch();
     if (currentBranch.empty()) {
         throw std::runtime_error("Cannot reset in detached HEAD state");
+    }
+
+    if (storage->getMergeState() != nullptr) {
+        throw std::runtime_error("Cannot reset: merge in progress");
     }
 
     Commit* target = storage->findCommit(commitId);
@@ -430,16 +434,47 @@ void CommitService::reset(const std::string& commitId,bool hard){
 
     std::string fullCommitId = target->getCommitId();
 
+    std::string headCommitId = getHeadCommitId();
+    bool isAncestor = false;
+    std::string current = headCommitId;
+    while(!current.empty()){
+        if(current == fullCommitId){isAncestor = true;break;}
+        Commit* c = storage->findCommit(current);
+        if (c == nullptr) break;
+        current = c->getParentHash();
+    }
+
+    if (!isAncestor) {
+        throw std::runtime_error("Commit is not in current branch history: " + commitId);
+    }
+
+
+    if(mode == "hard"){
+        std::cout << "This will discard uncommitted changes. Continue? (y/n): ";
+        std::string answer;
+        std::getline(std::cin,answer);
+        if(answer != "y" && answer != "Y"){
+            std::cout << "Aborted.\n";
+            return;
+        }
+    }
+
     storage->setBranchRef(currentBranch, fullCommitId);
 
-    if(hard){
+    if(mode == "soft"){
+        storage->getStagingArea()->clear();
+        storage->saveStaging();
+    }else if(mode == "mixed"){
+        storage->getStagingArea()->clear();
+        storage->saveStaging();
+    }else if(mode == "hard"){
         updateWorkingArea(fullCommitId);
         storage->getStagingArea()->clear();
         storage->saveStaging();
     }
 
     storage->load();
-
     storage->save();
+
 
 }

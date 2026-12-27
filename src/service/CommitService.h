@@ -30,7 +30,7 @@ public:
     void add(const std::string& path);
     std::string commit(const std::string& message);
     void revert(const std::string& commitId);
-    void reset(const std::string& commitId,bool hard);
+    void reset(const std::string& commitId,const std::string& mode);
 };
 
 #endif

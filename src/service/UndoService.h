@@ -11,7 +11,7 @@ class UndoService{
 private:
     IRepositoryStorage* storage;
     CommitService* commitService;
-    MyStack<std::string> operationStack;
+    MyStack<std::string> undoStack;
     std::string undoFilePath;
 
     void loadStack();
@@ -19,8 +19,7 @@ private:
 
 public:
     explicit UndoService(IRepositoryStorage* storage,CommitService* commitService);
-
-    void recordOperation(const std::string& op);
+    void pushUndo(const std::string& branchName,const std::string& commitId);
     void undo();
     bool hasUndo()const;
 

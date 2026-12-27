@@ -225,7 +225,6 @@ int ConsoleView::run(int argc,char* argv[]){
             if (argc < 3) throw std::runtime_error("Usage: mygit add <file>");
             std::string path = resolvePath(currentDir,argv[2]);
             commitService->add(path);
-            undoService->recordOperation("add:" + path);
         }else if(command == "commit"){
             std::string message;
             for(int i=2;i< argc;i++){
@@ -237,8 +236,13 @@ int ConsoleView::run(int argc,char* argv[]){
             if(message.empty()){
                 throw std::runtime_error("Usage: mygit commit -m \"message\"");
             }
+
+            std::string currentBranch = getCurrentBranch(storage);
+            std::string previousCommit;
+            storage->getBranchRef(currentBranch,previousCommit);
+
             std::string commitId = commitService->commit(message);
-            undoService->recordOperation("commit:" + commitId);
+            undoService->pushUndo(currentBranch,previousCommit);
             std::cout << "Committed " << commitId.substr(0, 7) << "\n";
         }else if(command == "log"){
             historyService->log();
@@ -247,7 +251,12 @@ int ConsoleView::run(int argc,char* argv[]){
             historyService->show(argv[2]);
         }else if(command == "revert"){
             if (argc < 3) throw std::runtime_error("Usage: mygit revert <commitId>");
+            std::string currentBranch = getCurrentBranch(storage);
+            std::string previousCommit;
+            storage->getBranchRef(currentBranch,previousCommit);
+
             commitService->revert(argv[2]);
+            undoService->pushUndo(currentBranch,previousCommit);
         }else if(command == "branch"){
             if(argc >= 3)branchService->branch(argv[2]);
             else branchService->branch();
@@ -269,7 +278,12 @@ int ConsoleView::run(int argc,char* argv[]){
             historyService->search(argv[2]);
         }else if(command == "merge"){
             if (argc < 3) throw std::runtime_error("Usage: mygit merge <branch>");
+            std::string currentBranch = getCurrentBranch(storage);
+            std::string previousCommit;
+            storage->getBranchRef(currentBranch,previousCommit);
+
             mergeService->merge(argv[2]);
+            undoService->pushUndo(currentBranch,previousCommit);
         }else if(command == "resolve"){
             if (argc < 4) {
                 throw std::runtime_error("Usage: mygit resolve <file> --ours|--theirs|--manual");
@@ -288,22 +302,37 @@ int ConsoleView::run(int argc,char* argv[]){
         }else if(command == "push"){
             remoteService->push();
         }else if(command == "pull"){
+            std::string currentBranch = getCurrentBranch(storage);
+            std::string previousCommit;
+            storage->getBranchRef(currentBranch,previousCommit);
+
             remoteService->pull();
+            undoService->pushUndo(currentBranch,previousCommit);
         }else if(command == "clone"){
             if (argc < 3) throw std::runtime_error("Usage: mygit clone <url>");
             remoteService->clone(argv[2]);
         }else if(command == "reset"){
-            if (argc < 3) throw std::runtime_error("Usage: mygit reset [--soft|--hard] <commitId>");
-            bool hard = false;
+            if(argc >=3 && std::string(argv[2]) == "--undo"){
+                undoService->undo();
+                return 0;
+            }
+            std::string mode = "mixed";
             std::string commitId;
             for(int i=2;i<argc;i++){
-                std::string arg = argv[i];
-                if (arg == "--hard") hard = true;
-                else if (arg == "--soft") hard = false;
-                else commitId = arg;
+               std::string arg = argv[i];
+               if(arg == "--soft")mode = "soft";
+               else if(arg == "--mixed")mode = "mixed";
+               else if(arg == "--hard")mode = "hard";
+               else commitId = arg;
             }
-            if (commitId.empty()) throw std::runtime_error("Usage: mygit reset [--soft|--hard] <commitId>");
-            commitService->reset(commitId, hard);
+            if (commitId.empty()) throw std::runtime_error("Usage: mygit reset [--soft|--mixed|--hard] <commitId>");
+
+            std::string currentBranch = getCurrentBranch(storage);
+            std::string previousCommit;
+            storage->getBranchRef(currentBranch,previousCommit);
+
+            commitService->reset(commitId,mode);
+            undoService->pushUndo(currentBranch,previousCommit);
         }else if(command == "undo"){
             undoService->undo();
         }
