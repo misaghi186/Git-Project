@@ -4,6 +4,7 @@
 #include <string>
 #include "storage/IRepositoryStorage.h"
 #include "datastructures/MyArrayList.h"
+#include "datastructures/FileTree.h"
 #include "core/StagingArea.h"
 
 class WorkspaceService{
@@ -32,6 +33,7 @@ public:
     StatusResult status()const;
 
     MyArrayList<std::string> lsFiles()const;
+    void fileTree();
 };
 
 #endif

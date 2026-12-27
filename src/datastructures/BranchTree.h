@@ -3,6 +3,7 @@
 
 #include <string>
 #include <iostream>
+#include <windows.h>
 #include "MyLinkedList.h"
 
 class BranchTree{
@@ -46,6 +47,8 @@ private:
     }
 
     void printNode(Node* node,const std::string& prefix,bool isLast)const{
+        SetConsoleOutputCP(CP_UTF8);
+        SetConsoleCP(CP_UTF8);
         if(node == nullptr)return;
         std::cout << prefix;
         std::cout << (isLast ? "└──":"├── ");

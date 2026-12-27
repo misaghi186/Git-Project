@@ -140,3 +140,10 @@ WorkspaceService::StatusResult WorkspaceService::status()const{
 MyArrayList<std::string> WorkspaceService::lsFiles()const{
     return getHeadFiles();
 }
+
+void WorkspaceService::fileTree(){
+    MyArrayList<std::string> files = getWorkingAreaFiles();
+    FileTree tree;
+    tree.buildFromPath(files);
+    tree.printTree();
+}

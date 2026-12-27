@@ -130,7 +130,11 @@ int ConsoleView::run(int argc,char* argv[]){
             if (argc < 3) throw std::runtime_error("Usage: mygit checkout <name>");
             branchService->checkout(argv[2]);
         }else if(command == "tree"){
-            branchService->branchTree();
+            if( argc >= 3 && std::string(argv[2]) == "--files"){
+                workspaceService->fileTree();
+            }else{
+                branchService->branchTree();
+            }
         }
         else if(command == "search"){
             if (argc < 3) throw std::runtime_error("Usage: mygit search <keyword>");
