@@ -1,5 +1,9 @@
 #include "HistoryService.h"
+#include "datastructures/MyTrie.h"
+#include "datastructures/MyPriorityQueue.h"
+#include "datastructures/MyHashMap.h"
 #include <iostream>
+#include <memory>
 #include <stdexcept>
 #include <ctime>
 
@@ -157,3 +161,78 @@ void HistoryService::search(const std::string& keyword){
                   << r.message << "\n";
     }
 }
+
+void HistoryService::searchByPrefix(const std::string& prefix){
+    MyTrie trie;
+
+    std::unique_ptr<RefTable::Iterator> it(storage->getRefTable()->createIterator());
+    while (it->hasNext()) {
+        std::string branchName, commitId;
+        it->next(branchName, commitId);
+        trie.insertBranch(branchName);
+    }
+
+    MyArrayList<Commit> allCommits = storage->getAllCommits();
+    allCommits.forEach([&](const Commit& c){
+         const std::string& msg = c.getMessage();
+        std::string word;
+        for (std::size_t i = 0; i <= msg.size(); i++) {
+            if (i == msg.size() || msg[i] == ' ' || msg[i] == '\t' || msg[i] == '\n') {
+                if (!word.empty()) {
+                    trie.insertCommitWord(word, c.getCommitId());
+                    word.clear();
+                }
+            } else {
+                word += msg[i];
+            }
+        }
+    });
+
+     MyArrayList<std::string> branches = trie.searchBranchesByPrefix(prefix);
+    std::cout << "Branches:\n";
+    branches.forEach([](const std::string& b) {
+        std::cout << "  " << b << "\n";
+    });
+
+    MyArrayList<std::string> commitIds = trie.searchCommitsByPrefix(prefix);
+
+    MyHashMap seen;
+    MyArrayList<std::string> uniqueCommits;
+    commitIds.forEach([&](const std::string& id){
+        if(!seen.containsKey(id)){
+            seen.put(id,"1");
+            uniqueCommits.add(id);
+        }
+    });
+
+    struct SearchResult
+    {
+         std::string commitId;
+        std::int64_t timestamp;
+        bool operator<(const SearchResult& other) const { return timestamp < other.timestamp; }
+        bool operator>(const SearchResult& other) const { return timestamp > other.timestamp; }
+        bool operator>=(const SearchResult& other) const { return timestamp >= other.timestamp; }
+    };
+
+    MyPriorityQueue<SearchResult> pq;
+    uniqueCommits.forEach([&](const std::string& id) {
+        Commit* c = storage->findCommit(id);
+        if (c != nullptr) {
+            SearchResult r;
+            r.commitId = id;
+            r.timestamp = c->getTimestamp();
+            pq.insert(r);
+        }
+    });
+
+     std::cout << "Commits:\n";
+    while (!pq.isEmpty()) {
+        SearchResult r;
+        pq.extractMax(r);
+        Commit* c = storage->findCommit(r.commitId);
+        if (c != nullptr) {
+            std::cout << "  " << r.commitId.substr(0, 7) << ": " << c->getMessage() << "\n";
+        }
+    }
+    
+}   

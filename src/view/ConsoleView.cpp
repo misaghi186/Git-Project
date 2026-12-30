@@ -275,7 +275,12 @@ int ConsoleView::run(int argc,char* argv[]){
         }
         else if(command == "search"){
             if (argc < 3) throw std::runtime_error("Usage: mygit search <keyword>");
-            historyService->search(argv[2]);
+            if(std::string(argv[2]) == "--prefix"){
+              if (argc < 4) throw std::runtime_error("Usage: mygit search --prefix \"<prefix>\"");
+              historyService->searchByPrefix(argv[3]);  
+            }else{
+                historyService->search(argv[2]);
+            }
         }else if(command == "merge"){
             if (argc < 3) throw std::runtime_error("Usage: mygit merge <branch>");
             std::string currentBranch = getCurrentBranch(storage);

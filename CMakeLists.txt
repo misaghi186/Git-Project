@@ -15,7 +15,8 @@ file(GLOB_RECURSE SOURCES
     "src/main.cpp"
 )
 
-add_executable(mygit ${SOURCES})
+add_executable(mygit ${SOURCES}
+        src/datastructures/MyTrie.h)
 
 
 target_include_directories(mygit PRIVATE src)
