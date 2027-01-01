@@ -21,6 +21,7 @@ public:
     void show(const std::string& commitId);
     void search(const std::string& keyword);
     void searchByPrefix(const std::string& prefix);
+    std::string logToString()const;
 };
 
 #endif

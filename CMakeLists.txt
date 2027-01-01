@@ -24,3 +24,6 @@ target_include_directories(mygit PRIVATE src)
 # OpenSSL
 find_package(OpenSSL REQUIRED)
 target_link_libraries(mygit PRIVATE OpenSSL::SSL OpenSSL::Crypto)
+
+find_package(CURL REQUIRED)
+target_link_libraries(mygit PRIVATE CURL::libcurl)

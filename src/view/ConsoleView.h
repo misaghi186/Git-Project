@@ -11,9 +11,11 @@
 #include "service/RemoteService.h"
 #include "service/HistoryService.h"
 #include "service/UndoService.h"
+#include "service/BotService.h"
 
 class ConsoleView{
     IRepositoryStorage* storage;
+    BotService* botService;
     RepositoryService* repoService;
     WorkspaceService* workspaceService;
     CommitService* commitService;
@@ -24,7 +26,7 @@ class ConsoleView{
     UndoService* undoService;
     std::string currentDir;
 public:
-    ConsoleView(IRepositoryStorage* storage);
+    ConsoleView(IRepositoryStorage* storage,BotService* botService);
     ~ConsoleView();
 
     int run(int argc,char* argv[]);

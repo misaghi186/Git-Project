@@ -136,6 +136,8 @@ void MergeService::merge(const std::string& sourceBranch){
         MergeState state(sourceBranch, targetBranch, lcaCommitId, MergeStatus::CONFLICTED);
         storage->setMergeState(state);
 
+        storage->clearMergeConflicts();
+
         for (int i = 0; i < conflictFiles.size(); i++) {
             Conflict c(conflictFiles.get(i));
             storage->addMergeConflict(c);

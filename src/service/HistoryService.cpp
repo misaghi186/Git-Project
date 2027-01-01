@@ -236,3 +236,44 @@ void HistoryService::searchByPrefix(const std::string& prefix){
     }
     
 }   
+
+
+std::string HistoryService::logToString() const {
+    std::string currentBranch = getCurrentBranch();
+    std::string headCommitId = getHeadCommitId();
+    std::string result = "log:\n";
+
+    if (headCommitId.empty()) {
+        result += "No commits yet\n";
+        return result;
+    }
+
+    if (!currentBranch.empty()) {
+        const MyLinkedList<std::string>* commits = storage->getBranchTree().getCommits(currentBranch);
+        if (commits != nullptr && !commits->isEmpty()) {
+            commits->forEachReverse([&result, this](const std::string& commitId) {
+                Commit* c = storage->findCommit(commitId);
+                if (c != nullptr) {
+                    result += "commit " + c->getCommitId().substr(0, 7) + "\n";
+                    result += "Author: " + c->getAuthorName() + " <" + c->getAuthorEmail() + ">\n";
+                    std::time_t t = c->getTimestamp();
+                    result += "Date: " + std::string(std::ctime(&t));
+                    result += "\n  " + c->getMessage() + "\n\n";
+                }
+            });
+            return result;
+        }
+    }
+
+    std::string current = headCommitId;
+    while (!current.empty()) {
+        Commit* c = storage->findCommit(current);
+        if (c == nullptr) break;
+        result += "commit " + c->getCommitId().substr(0, 7) + "\n";
+        result += "Author: " + c->getAuthorName() + " <" + c->getAuthorEmail() + ">\n";
+        result += "Date: " + std::to_string(c->getTimestamp()) + "\n";
+        result += "\n    " + c->getMessage() + "\n\n";
+        current = c->getParentHash();
+    }
+    return result;
+}

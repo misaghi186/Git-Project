@@ -35,9 +35,9 @@ static std::string resolvePath(const std::string& currentDir,const std::string& 
     return result;
 }
 
-ConsoleView::ConsoleView(IRepositoryStorage* storage)
+ConsoleView::ConsoleView(IRepositoryStorage* storage,BotService* botService)
     : storage(storage),
-      currentDir(""),
+      botService(botService),
       repoService(new RepositoryService(storage)),
       workspaceService(new WorkspaceService(storage)),
       commitService(new CommitService(storage)),
@@ -45,7 +45,8 @@ ConsoleView::ConsoleView(IRepositoryStorage* storage)
       mergeService(new MergeService(storage)),
       remoteService(new RemoteService(storage)),
       historyService(new HistoryService(storage)),
-      undoService(new UndoService(storage,commitService))
+      undoService(new UndoService(storage,commitService)),
+      currentDir("")
 {
     std::string path = storage->getWorkingAreaPath() + "/.mygit/CURRENT_DIR";
     if (FileManager::fileExists(path)) {
@@ -289,6 +290,11 @@ int ConsoleView::run(int argc,char* argv[]){
 
             mergeService->merge(argv[2]);
             undoService->pushUndo(currentBranch,previousCommit);
+            if (botService != nullptr && storage->getMergeState() != nullptr &&
+        storage->getMergeState()->getStatus() == MergeStatus::CONFLICTED) {
+        int count = storage->getMergeConflicts().size();
+        botService->notifyConflict(count);
+    }
         }else if(command == "resolve"){
             if (argc < 4) {
                 throw std::runtime_error("Usage: mygit resolve <file> --ours|--theirs|--manual");
@@ -306,6 +312,12 @@ int ConsoleView::run(int argc,char* argv[]){
             else remoteService->remote();
         }else if(command == "push"){
             remoteService->push();
+            if (botService != nullptr) {
+                std::string branch = getCurrentBranch(storage);
+                std::string commitId;
+                storage->getBranchRef(branch, commitId);
+                botService->notifyPush(branch, commitId);
+        }
         }else if(command == "pull"){
             std::string currentBranch = getCurrentBranch(storage);
             std::string previousCommit;
